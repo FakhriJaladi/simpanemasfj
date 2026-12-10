@@ -1479,7 +1479,7 @@
 
 <nav class="nav">
   <button class="nav-btn active" onclick="showPage('prices', this)">💰 Harga Emas</button>
-  <button class="nav-btn" onclick="showPage('target', this)">🎯 Target Gram</button>
+  <button class="nav-btn" onclick="showPage('target', this)">🎯 Kalkulator Matlamat Emas</button>
   <button class="nav-btn" onclick="showPage('testimoni', this)">⭐ Testimoni</button>
   <button class="nav-btn" id="navTopUp" onclick="showPage('topup', this)" style="display:none;">📲 Top Up</button>
   <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Tukar tema">🌙</button>
@@ -1539,6 +1539,7 @@
   <div id="convHolder" style="display:none;">
   <div class="calc-wrap" id="convWrap">
     <div class="calc-card">
+      <div class="calc-card-title" style="margin-bottom:16px;">🪙 Berapa Emas Anda Dapat?</div>
       <div class="conv-group"><span class="pre">RM</span><input type="number" id="convRM" inputmode="numeric" placeholder="Jumlah RM" min="0" step="1" oninput="convFrom('rm')"/></div>
       <div class="conv-group"><input type="number" id="convGram" inputmode="decimal" placeholder="Jumlah emas" min="0" step="any" oninput="convFrom('gram')"/><span class="suf">Gram</span></div>
       <div class="conv-group"><span class="pre">BND</span><input type="number" id="convBND" inputmode="decimal" placeholder="Jumlah BND" min="0" step="any" oninput="convFrom('bnd')"/></div>
@@ -2396,7 +2397,7 @@ function floor2(num){
     },
     {
       icon: '🎯',
-      title: 'Target Gram',
+      title: 'Kalkulator Matlamat Emas',
       desc: 'Tab kedua membantu anda <b>merancang matlamat simpanan</b>. Pilih tujuan anda, masukkan jumlah sasaran, dan lihat berapa gram yang diperlukan.'
     },
     {
