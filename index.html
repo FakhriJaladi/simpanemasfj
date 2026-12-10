@@ -562,6 +562,27 @@
     .disclaimer a { color: var(--gold-dim); text-decoration: none; }
 
     /* ── CALCULATOR PAGE ── */
+
+    .conv-group { display:flex; align-items:stretch; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--card); margin-bottom:12px; }
+    .conv-group:focus-within { border-color: var(--gold-dim); }
+    .conv-group span { display:flex; align-items:center; padding:0 16px; background:var(--card-deep); color:var(--gold-light); font-size:13px; font-weight:600; letter-spacing:1px; min-width:64px; justify-content:center; }
+    .conv-group span.pre { border-right:1px solid var(--border); }
+    .conv-group span.suf { border-left:1px solid var(--border); }
+    .conv-group input { flex:1; min-width:0; background:transparent; border:none; outline:none; padding:14px 16px; font-size:18px; font-family:'Outfit',sans-serif; color:var(--text); }
+    .conv-group input::placeholder { color:var(--muted); opacity:.6; }
+    .fullpay-banner { max-width:960px; margin:28px auto 4px; padding:0 16px; }
+    .fullpay-banner .fp-inner { border:1px solid var(--gold-dim); background:linear-gradient(135deg,var(--card-grad-a),var(--card-grad-b)); border-radius:14px; padding:14px 18px; }
+    .fullpay-banner .fp-title { font-family:'Cormorant Garamond',serif; font-size:20px; color:var(--gold-light); }
+    .fullpay-banner .fp-sub { font-size:12px; color:var(--muted); margin-top:4px; line-height:1.6; }
+
+
+    .gap-split { max-width:1060px; margin:0 auto 20px; padding:0 16px; display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:stretch; }
+    .gap-split .gap-card { max-width:none; margin:0; padding:0; }
+    .gap-split .calc-wrap { max-width:none; margin:0; padding:0; height:100%; }
+    .gap-split .calc-card { margin:0; height:100%; display:flex; flex-direction:column; justify-content:center; padding:22px; }
+    .gap-split .conv-group:last-child { margin-bottom:0; }
+    @media (max-width:720px) { .gap-split { grid-template-columns:1fr; } }
+
     .calc-wrap {
       max-width: 460px;
       margin: 0 auto;
@@ -1482,7 +1503,7 @@
   <div class="rate-section">
     <div class="rate-display">
       <div>Remittance: <b id="remitRateDisplay">3.020</b></div>
-      <div>Caj: <b id="remitChargeDisplay">$2.00</b></div>
+      <div>Caj: <b id="remitChargeDisplay">BND 2.00</b></div>
     </div>
     <div style="margin-top:12px;text-align:center;">
       <button class="btn-outline" onclick="toggleEdit()">✎ Kemaskini Kadar</button>
@@ -1507,12 +1528,23 @@
       <div id="adminRateStep" style="display:none;">
         <div class="edit-grid">
           <div class="edit-field"><label>Remittance</label><input type="number" id="inputRemitRate" step="0.001"/></div>
-          <div class="edit-field"><label>Caj (BND$)</label><input type="number" id="inputRemitCharge" step="0.01"/></div>
+          <div class="edit-field"><label>Caj (BND)</label><input type="number" id="inputRemitCharge" step="0.01"/></div>
         </div>
         <button class="btn-gold" onclick="saveRatesToGitHub()">💾 Simpan &amp; Sebar →</button>
         <div id="adminSaveStatus" style="font-size:12px;margin-top:10px;line-height:1.6;"></div>
       </div>
     </div>
+  </div>
+
+  <!-- Converter -->
+  <div id="convHolder" style="display:none;">
+  <div class="calc-wrap" id="convWrap">
+    <div class="calc-card">
+      <div class="conv-group"><span class="pre">RM</span><input type="number" id="convRM" inputmode="numeric" placeholder="Jumlah RM" min="0" step="1" oninput="convFrom('rm')"/></div>
+      <div class="conv-group"><input type="number" id="convGram" inputmode="decimal" placeholder="Jumlah emas" min="0" step="any" oninput="convFrom('gram')"/><span class="suf">Gram</span></div>
+      <div class="conv-group"><span class="pre">BND</span><input type="number" id="convBND" inputmode="decimal" placeholder="Jumlah BND" min="0" step="any" oninput="convFrom('bnd')"/></div>
+    </div>
+  </div>
   </div>
 
   <div id="mainContent">
@@ -1555,7 +1587,7 @@
       <div class="divider"></div>
       <div class="calc-card-title">💰 Bajet</div>
       <div class="currency-toggle">
-        <button class="currency-btn active" id="cBtnBND" onclick="setCurrency('BND')">$ BND</button>
+        <button class="currency-btn active" id="cBtnBND" onclick="setCurrency('BND')">BND</button>
         <button class="currency-btn" id="cBtnRM" onclick="setCurrency('RM')">RM</button>
       </div>
       <div class="field">
@@ -1638,7 +1670,7 @@
       <div class="ef-panel" id="efPanel" style="display:none;">
         <div class="ef-title">🧮 Kira Dana Kecemasan Anda</div>
         <div class="ef-row">
-          <label>Pendapatan bulanan (BND$)</label>
+          <label>Pendapatan bulanan (BND)</label>
           <input type="number" id="efSalary" placeholder="Contoh: 1500" min="1" step="1" oninput="calcEF()"/>
         </div>
         <div class="ef-row">
@@ -1782,7 +1814,7 @@ function floor2(num){
   function fmtRM(val) { return 'RM ' + Number(val).toLocaleString('en-MY'); }
 
   function fmtBND(val) {
-    return '$ ' + parseFloat(val).toLocaleString('en-BN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return 'BND ' + parseFloat(val).toLocaleString('en-BN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   function toggleEdit() {
@@ -1840,7 +1872,7 @@ function floor2(num){
       CONFIG.remitRate = r;
       CONFIG.remitCharge = c;
       document.getElementById('remitRateDisplay').textContent = r.toFixed(3);
-      document.getElementById('remitChargeDisplay').textContent = '$' + c.toFixed(2);
+      document.getElementById('remitChargeDisplay').textContent = 'BND ' + c.toFixed(2);
       renderPrices();
 
       statusEl.style.color = 'var(--green)';
@@ -1923,7 +1955,7 @@ function floor2(num){
         if (rates.remitRate) CONFIG.remitRate = rates.remitRate;
         if (rates.remitCharge !== undefined) CONFIG.remitCharge = rates.remitCharge;
         document.getElementById('remitRateDisplay').textContent = CONFIG.remitRate.toFixed(3);
-        document.getElementById('remitChargeDisplay').textContent = '$' + CONFIG.remitCharge.toFixed(2);
+        document.getElementById('remitChargeDisplay').textContent = 'BND ' + CONFIG.remitCharge.toFixed(2);
       }
     } catch (e) { /* use SETTINGS fallback */ }
 
@@ -1942,6 +1974,25 @@ function floor2(num){
     }
   }
 
+  function convFrom(src) {
+    const price = PG_DATA && PG_DATA.pricePerGram && PG_DATA.pricePerGram.sell;
+    const el = id => document.getElementById(id);
+    if (!price || price <= 0) return;
+    const rate = CONFIG.remitRate, charge = CONFIG.remitCharge;
+    const v = parseFloat(el(src === 'rm' ? 'convRM' : src === 'gram' ? 'convGram' : 'convBND').value);
+    if (!v || v <= 0) {
+      ['convRM','convGram','convBND'].forEach(id => { if (id !== (src==='rm'?'convRM':src==='gram'?'convGram':'convBND')) el(id).value = ''; });
+      return;
+    }
+    let rm, gram, bnd;
+    if (src === 'rm') { rm = Math.floor(v); gram = rm / price; bnd = rm / rate + charge; }
+    else if (src === 'gram') { gram = v; rm = Math.floor(gram * price); bnd = rm / rate + charge; }
+    else { bnd = v; rm = Math.floor(Math.max(0, (bnd - charge) * rate)); gram = rm / price; }
+    if (src !== 'rm') el('convRM').value = rm;
+    if (src !== 'gram') el('convGram').value = (Math.floor(gram * 10000) / 10000).toFixed(4);
+    if (src !== 'bnd') el('convBND').value = (Math.ceil(bnd * 100) / 100).toFixed(2);
+  }
+
   function renderPrices() {
     const gapPrice = PG_DATA.pricePerGram.sell;
     const d = PG_DATA;
@@ -1952,7 +2003,7 @@ function floor2(num){
 
     html += `
       <div class="section ${anim}"><div class="section-title">✦ Gold Accumulation Program (GAP)</div></div>
-      <div class="gap-card ${anim}">
+      <div class="gap-split ${anim}"><div class="gap-card">
         <div class="gap-inner">
           <div class="gap-row">
             <div class="gap-left">
@@ -1997,7 +2048,12 @@ function floor2(num){
             </div>
           </div>
         </div>
-      </div>
+      </div><div id="convSlot"></div></div>
+
+      <div class="fullpay-banner ${anim}"><div class="fp-inner">
+        <div class="fp-title">💎 Bayaran Penuh (Full Payment)</div>
+        <div class="fp-sub">Jadual Gold Bar dan Gold Dinar di bawah adalah harga untuk pembelian secara <b>bayaran penuh</b>, bukan untuk simpanan GAP.</div>
+      </div></div>
 
       <div class="product-grid ${anim}">
         <div class="product-panel">
@@ -2014,7 +2070,7 @@ function floor2(num){
             <div>
               <div class="price-col-label">PG Jual</div>
               <div class="price-rm sell">${fmtRM(b.sell)}</div>
-              <div class="price-bnd">≈ <b>BND ${fmtBND(toBND(b.sell))}</b></div>
+              <div class="price-bnd">≈ <b>${fmtBND(toBND(b.sell))}</b></div>
             </div>
             <div>
               <div class="price-col-label">PG Beli</div>
@@ -2024,7 +2080,7 @@ function floor2(num){
           <div class="price-row-fees">
             ${b.ship > 0 ? `<div class="fee-chip ship">🚚 Shipping <span>+${fmtRM(b.ship)}</span></div>` : `<div class="fee-chip ship" style="border-color:#3a4030;"><span style="color:#7a9a70;">🚚 By Appointment</span></div>`}
             <div class="fee-chip prem">⭐ Premium SS <span>+${fmtRM(b.prem)}</span></div>
-            <div class="fee-chip total-jual">💰 Total Jual <span>≈ BND ${fmtBND(toBND(totalSell))}</span></div>
+            <div class="fee-chip total-jual">💰 Total Jual <span>≈ ${fmtBND(toBND(totalSell))}</span></div>
           </div>
         </div>
       `;
@@ -2048,7 +2104,7 @@ function floor2(num){
             <div>
               <div class="price-col-label">PG Jual</div>
               <div class="price-rm sell">${fmtRM(b.sell)}</div>
-              <div class="price-bnd">≈ <b>BND ${fmtBND(toBND(b.sell))}</b></div>
+              <div class="price-bnd">≈ <b>${fmtBND(toBND(b.sell))}</b></div>
             </div>
             <div>
               <div class="price-col-label">PG Beli</div>
@@ -2058,7 +2114,7 @@ function floor2(num){
           <div class="price-row-fees">
             ${b.ship > 0 ? `<div class="fee-chip ship">🚚 Shipping <span>+${fmtRM(b.ship)}</span></div>` : `<div class="fee-chip ship" style="border-color:#3a4030;"><span style="color:#7a9a70;">🚚 By Appointment</span></div>`}
             <div class="fee-chip prem">⭐ Premium SS <span>+${fmtRM(b.prem)}</span></div>
-            <div class="fee-chip total-jual">💰 Total Jual <span>≈ BND ${fmtBND(toBND(totalSell))}</span></div>
+            <div class="fee-chip total-jual">💰 Total Jual <span>≈ ${fmtBND(toBND(totalSell))}</span></div>
           </div>
         </div>
       `;
@@ -2070,7 +2126,10 @@ function floor2(num){
       </div>
     `;
 
+    const _cw = document.getElementById('convWrap'); document.getElementById('convHolder').appendChild(_cw);
     document.getElementById('mainContent').innerHTML = html;
+    const _slot = document.getElementById('convSlot'); if (_slot) _slot.appendChild(_cw);
+    try { const a=['convRM','convGram','convBND'].find(i=>document.getElementById(i).value); if(a) convFrom(a==='convRM'?'rm':a==='convGram'?'gram':'bnd'); } catch(e){}
     document.getElementById('remitRateDisplay').textContent = CONFIG.remitRate.toFixed(3);
     isFirstLoad = false;
   }
@@ -2090,7 +2149,7 @@ function floor2(num){
   }
 
   function fmtBNDc(val) {
-    return '$ ' + parseFloat(val).toLocaleString('en-BN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return 'BND ' + parseFloat(val).toLocaleString('en-BN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   function calcCompare() {
@@ -2228,7 +2287,7 @@ function floor2(num){
       return;
     }
     const total = salary * months;
-    document.getElementById('efResultVal').textContent = '$ ' + total.toLocaleString('en-BN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('efResultVal').textContent = 'BND ' + total.toLocaleString('en-BN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     document.getElementById('efResultSub').textContent = `$ ${salary.toLocaleString('en-BN')} × ${months} bulan`;
     document.getElementById('efResult').style.display = 'block';
   }
@@ -2264,7 +2323,7 @@ function floor2(num){
     document.getElementById('targetGramVal').textContent = wholeGram.toLocaleString('en-MY');
     const bndEquiv = (wholeGram * gapPrice) / rate;
     document.getElementById('targetGramSub').textContent =
-      `${wholeGram}g ≈ BND $${bndEquiv.toLocaleString('en-BN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+      `${wholeGram}g ≈ BND ${bndEquiv.toLocaleString('en-BN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 
     // Monthly breakdown
     let gramPerMonth = 0;
@@ -2340,7 +2399,7 @@ function floor2(num){
       ? 'RM ' + Math.floor(rm).toLocaleString('en-MY')
       : '—';
     document.getElementById('topupRmNote').textContent =
-      `(BND$${bnd.toFixed(2)} − $${charge.toFixed(2)} caj) × ${rate.toFixed(3)}`;
+      `(BND ${bnd.toFixed(2)} − BND ${charge.toFixed(2)} caj) × ${rate.toFixed(3)}`;
     preview.style.display = rm > 0 ? 'block' : 'none';
   }
 
@@ -2750,7 +2809,7 @@ function floor2(num){
         <div style="font-size:20px;flex-shrink:0;">⚠️</div>
         <div style="font-size:12px;color:var(--muted);line-height:1.7;">
           <b style="color:var(--gold-dim);display:block;margin-bottom:4px;">Perhatian</b>
-          WASA hanya menerima pembayaran melalui <b style="color:var(--text);">bank BIBD</b> sahaja. Sebagai alternatif, anda juga boleh menggunakan <b style="color:var(--text);">CDM</b>.
+          WASA hanya menerima remittance melalui <b style="color:var(--text);">bank BIBD</b> sahaja. Sebagai alternatif, anda juga boleh menggunakan <b style="color:var(--text);">CDM</b>.
         </div>
       </div>
 
