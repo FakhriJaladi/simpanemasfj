@@ -2325,7 +2325,6 @@ function floor2(num){
     document.getElementById('btnFirst').classList.toggle('active', type === 'first');
     document.getElementById('topupPgField').style.display = type === 'existing' ? 'block' : 'none';
     document.getElementById('topupIcField').style.display = type === 'first' ? 'block' : 'none';
-    document.getElementById('topupSaveRow').style.display = type === 'existing' ? 'flex' : 'none';
   }
 
   function calcTopupRM() {
@@ -2356,18 +2355,16 @@ function floor2(num){
     const name = document.getElementById('topupName').value.trim();
     const pg = document.getElementById('topupPg').value.trim();
     const ic = document.getElementById('topupIc').value.trim();
-    const save = document.getElementById('topupSave').checked;
 
     if (!rm || rm <= 0) { alert('Sila masukkan jumlah RM yang ingin ditop up.'); return; }
     if (!name) { alert('Sila masukkan nama penuh anda.'); return; }
     if (topupType === 'existing' && !pg) { alert('Sila masukkan PG Code anda.'); return; }
     if (topupType === 'first' && !ic) { alert('Sila masukkan No. IC / Pasport anda.'); return; }
 
-    if (save) {
-      localStorage.setItem('topupDetails', JSON.stringify({ name, pg }));
-    } else {
-      localStorage.removeItem('topupDetails');
-    }
+    try {
+      const prev = JSON.parse(localStorage.getItem('topupDetails') || 'null') || {};
+      localStorage.setItem('topupDetails', JSON.stringify({ name, pg: pg || prev.pg || '' }));
+    } catch (e) {}
 
     const identifier = topupType === 'first' ? `No. IC / Pasport: ${ic}` : `PG Code: ${pg}`;
 
@@ -2670,11 +2667,10 @@ function floor2(num){
     }
 
     // Restore saved top up details
-    const saved = JSON.parse(localStorage.getItem('topupDetails') || 'null');
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('topupDetails') || 'null'); } catch (e) {}
     if (saved) {
       if (saved.name) document.getElementById('topupName').value = saved.name;
       if (saved.pg) document.getElementById('topupPg').value = saved.pg;
-      document.getElementById('topupSave').checked = true;
     }
 
     // Show walkthrough on first visit (including topup link visitors)
@@ -2746,12 +2742,6 @@ function floor2(num){
       </div>
 
       <!-- Save details toggle — existing customers only -->
-      <div id="topupSaveRow" style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
-        <input type="checkbox" id="topupSave" style="width:18px;height:18px;accent-color:var(--gold);cursor:pointer;flex-shrink:0;"/>
-        <label for="topupSave" style="font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0;cursor:pointer;margin:0;">
-          Simpan nama &amp; PG Code di peranti ini untuk kali seterusnya
-        </label>
-      </div>
 
       <button class="btn-gold" onclick="submitTopUp()">📲 Hantar ke WASA →</button>
 
