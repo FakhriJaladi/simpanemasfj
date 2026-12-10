@@ -1479,7 +1479,6 @@
 
 <nav class="nav">
   <button class="nav-btn active" onclick="showPage('prices', this)">💰 Harga Emas</button>
-  <button class="nav-btn" onclick="showPage('calc', this)">🧮 Kalkulator</button>
   <button class="nav-btn" onclick="showPage('target', this)">🎯 Target Gram</button>
   <button class="nav-btn" onclick="showPage('testimoni', this)">⭐ Testimoni</button>
   <button class="nav-btn" id="navTopUp" onclick="showPage('topup', this)" style="display:none;">📲 Top Up</button>
@@ -1558,61 +1557,6 @@
     Harga BND dikira berdasarkan kadar penukaran yang dipilih.<br/>
     Harga boleh berubah pada bila-bila masa. Semak kadar terkini sebelum transaksi.
   </div>
-</div>
-
-<!-- ════════════════════════════════════════════
-     PAGE 2 — KALKULATOR
-════════════════════════════════════════════ -->
-<div class="page" id="page-calc">
-
-  <div class="header">
-    <div class="tag">Simpan Emas Fakhri Jaladi</div>
-    <h1>Kalkulator<br/><em>Kaedah Bayaran</em></h1>
-  </div>
-
-  <div class="calc-wrap" id="calcInputCard">
-    <div class="calc-card">
-      <div class="calc-card-title">🪙 Target Simpanan GAP</div>
-      <div class="field">
-        <label>Berapa gram mau disimpan?</label>
-        <input type="number" id="calcTargetGram" placeholder="Contoh: 0.5" step="0.0001" min="0.0001"/>
-      </div>
-      <div id="gramRmResult" style="display:none;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:14px;">
-        <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#6a5a30;margin-bottom:6px;">RM yang diperlukan</div>
-        <div style="font-family:'Cormorant Garamond',serif;font-size:22px;color:#E8C97A;" id="gramRmRM">—</div>
-        <div style="font-size:11px;color:#6a6050;margin-top:3px;" id="gramRmNote">—</div>
-        <div style="font-size:11px;color:#b9ae93;margin-top:6px;" id="gramRmBnd">—</div>
-      </div>
-      <button class="btn-gold" onclick="calcGramToRM()" style="margin-bottom:12px;">Kira RM Diperlukan →</button>
-      <div class="divider"></div>
-      <div class="calc-card-title">💰 Bajet</div>
-      <div class="currency-toggle">
-        <button class="currency-btn active" id="cBtnBND" onclick="setCurrency('BND')">BND</button>
-        <button class="currency-btn" id="cBtnRM" onclick="setCurrency('RM')">RM</button>
-      </div>
-      <div class="field">
-        <label id="calcAmountLabel">Jumlah dalam BND ($)</label>
-        <input type="number" id="calcAmount" placeholder="Contoh: 500" step="1"/>
-      </div>
-      <button class="btn-gold" onclick="calcCompare()">Kira Sekarang →</button>
-    </div>
-  </div>
-
-  <div class="result-card" id="calcResult">
-    <div class="method-block" id="cRemitBlock" style="border:none;padding:0;">
-      <div class="method-name">🏦 Remittance</div>
-      <div class="calc-highlight">
-        <div class="calc-highlight-label" id="cr-highlight-label">RM Bersih</div>
-        <div class="calc-highlight-value" id="cr-net">—</div>
-        <div class="calc-highlight-sub"><span id="cr-gram-label">Gram Dapat</span>: <b id="cr-gram">—</b></div>
-      </div>
-      <div class="method-row"><span>Kadar</span><span id="cr-rate">—</span></div>
-      <div class="method-row"><span id="cr-rm-label">RM Dapat</span><span id="cr-gross">—</span></div>
-      <div class="method-row"><span>Caj</span><span id="cr-charge">—</span></div>
-    </div>
-    <button class="btn-reset" onclick="calcReset()">← Kira Semula</button>
-  </div>
-
 </div>
 
 <!-- ════════════════════════════════════════════
@@ -2451,19 +2395,14 @@ function floor2(num){
       desc: 'Tab pertama menunjukkan <b>harga emas semasa dalam BND</b> dari Public Gold secara langsung. Harga dikemaskini secara automatik setiap 20 minit.'
     },
     {
-      icon: '🧮',
-      title: 'Kalkulator',
-      desc: 'Tab kedua membantu anda <b>merancang pembayaran</b> — kira jumlah remittance yang diperlukan sebelum membuat top up.'
-    },
-    {
       icon: '🎯',
       title: 'Target Gram',
-      desc: 'Tab ketiga membantu anda <b>merancang matlamat simpanan</b>. Pilih tujuan anda, masukkan jumlah sasaran, dan lihat berapa gram yang diperlukan.'
+      desc: 'Tab kedua membantu anda <b>merancang matlamat simpanan</b>. Pilih tujuan anda, masukkan jumlah sasaran, dan lihat berapa gram yang diperlukan.'
     },
     {
       icon: '⭐',
       title: 'Testimoni',
-      desc: 'Tab keempat menunjukkan <b>gambar penghantaran emas</b> dan perkongsian pelanggan kami. Bukti nyata simpanan emas bersama Fakhri Jaladi.'
+      desc: 'Tab ketiga menunjukkan <b>gambar penghantaran emas</b> dan perkongsian pelanggan kami. Bukti nyata simpanan emas bersama Fakhri Jaladi.'
     },
   ];
 
@@ -2490,7 +2429,7 @@ function floor2(num){
     document.getElementById('wtDesc').innerHTML = s.desc;
 
     // Hide topup dot (5th) if not topup link — it's always the last
-    document.getElementById('wtDot5').style.display = isTopupLink ? 'block' : 'none';
+    document.getElementById('wtDot4').style.display = isTopupLink ? 'block' : 'none';
 
     // Dots
     WT_STEPS.forEach((_, i) => {
@@ -2830,7 +2769,6 @@ function floor2(num){
       <div class="wt-dot" id="wtDot2"></div>
       <div class="wt-dot" id="wtDot3"></div>
       <div class="wt-dot" id="wtDot4"></div>
-      <div class="wt-dot" id="wtDot5"></div>
     </div>
 
     <div class="wt-icon" id="wtIcon">💰</div>
