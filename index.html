@@ -2328,33 +2328,53 @@ function floor2(num){
     document.getElementById('topupSaveRow').style.display = type === 'existing' ? 'flex' : 'none';
   }
 
+  function calcTopupRM() {
+    const bnd = parseFloat(document.getElementById('topupBndInput').value);
+    const rate = CONFIG.remitRate;
+    const charge = CONFIG.remitCharge;
+    const preview = document.getElementById('topupRmPreview');
+
+    if (!bnd || bnd <= 0) { preview.style.display = 'none'; return; }
+
+    const rm = (bnd - charge) * rate;
+    document.getElementById('topupRmResult').textContent = rm > 0
+      ? 'RM ' + Math.floor(rm).toLocaleString('en-MY')
+      : '—';
+    document.getElementById('topupRmNote').textContent =
+      `(BND$${bnd.toFixed(2)} − $${charge.toFixed(2)} caj) × ${rate.toFixed(3)}`;
+    preview.style.display = rm > 0 ? 'block' : 'none';
+  }
+
+  function useEstimatedRM() {
+    const bnd = parseFloat(document.getElementById('topupBndInput').value);
+    const rm = (bnd - CONFIG.remitCharge) * CONFIG.remitRate;
+    if (rm > 0) document.getElementById('topupRmInput').value = Math.floor(rm);
+  }
+
   function submitTopUp() {
+    const rm = Math.floor(parseFloat(document.getElementById('topupRmInput').value));
     const name = document.getElementById('topupName').value.trim();
-    const amount = document.getElementById('topupAmount').value.trim();
     const pg = document.getElementById('topupPg').value.trim();
     const ic = document.getElementById('topupIc').value.trim();
     const save = document.getElementById('topupSave').checked;
 
+    if (!rm || rm <= 0) { alert('Sila masukkan jumlah RM yang ingin ditop up.'); return; }
     if (!name) { alert('Sila masukkan nama penuh anda.'); return; }
     if (topupType === 'existing' && !pg) { alert('Sila masukkan PG Code anda.'); return; }
-    if (topupType === 'first' && !ic) { alert('Sila masukkan No. IC / Passport anda.'); return; }
-    if (!amount || parseFloat(amount) <= 0) { alert('Sila masukkan jumlah top up yang sah.'); return; }
+    if (topupType === 'first' && !ic) { alert('Sila masukkan No. IC / Pasport anda.'); return; }
 
-    // Save or clear details based on checkbox
     if (save) {
       localStorage.setItem('topupDetails', JSON.stringify({ name, pg }));
     } else {
       localStorage.removeItem('topupDetails');
     }
 
-    const identifier = topupType === 'first'
-      ? `No. IC / Passport: ${ic}`
-      : `PG Code: ${pg}`;
+    const identifier = topupType === 'first' ? `No. IC / Pasport: ${ic}` : `PG Code: ${pg}`;
 
     let msg = `Assalamualaikum/Hi, boleh tolong top up akaun GAP saya.\n\n`;
     msg += `Nama: ${name}\n`;
     msg += `${identifier}\n`;
-    msg += `Jumlah Top Up: RM ${parseFloat(amount).toLocaleString('en-MY')}\n`;
+    msg += `Jumlah Top Up: RM ${rm.toLocaleString('en-MY')}\n`;
     msg += `\nTerima kasih!`;
 
     window.open(`https://wa.me/6737404040?text=${encodeURIComponent(msg)}`, '_blank');
@@ -2676,9 +2696,32 @@ function floor2(num){
 
   <div class="topup-wrap">
     <div class="topup-card">
-      <div class="topup-card-title">📋 Maklumat Top Up</div>
+      <div class="topup-card-title">💰 Langkah 1 — Jumlah Top Up</div>
 
-      <!-- First purchase toggle -->
+      <div class="field">
+        <label>Berapa RM yang anda ingin top up?</label>
+        <input type="number" id="topupRmInput" placeholder="Contoh: 300" min="1" step="1"/>
+      </div>
+
+      <div style="background:var(--card-deep);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:24px;">
+        <div style="font-size:13px;color:var(--text);font-weight:600;margin-bottom:4px;">Tidak pasti jumlah RM?</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px;">Masukkan jumlah BND yang anda ingin hantar, kami tunjukkan anggaran RM.</div>
+        <div class="field" style="margin-bottom:0;"><input type="number" id="topupBndInput" placeholder="Jumlah BND, contoh: 44" min="1" step="1" oninput="calcTopupRM()"/></div>
+        <div id="topupRmPreview" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);">Anggaran</div>
+              <div style="font-family:'Cormorant Garamond',serif;font-size:28px;color:var(--gold-light);line-height:1.2;" id="topupRmResult">—</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;" id="topupRmNote">—</div>
+            </div>
+            <button type="button" onclick="useEstimatedRM()" style="background:var(--gold);color:#111;border:none;border-radius:10px;padding:10px 16px;cursor:pointer;font-size:13px;font-weight:600;">Guna jumlah ini</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="topup-card-title" style="margin-top:4px;">📋 Langkah 2 — Maklumat Top Up</div>
+
+      <!-- Customer type -->
       <div class="field">
         <label>Jenis Pelanggan</label>
         <div class="currency-toggle">
@@ -2692,21 +2735,14 @@ function floor2(num){
         <input type="text" id="topupName" placeholder="Contoh: Ahmad bin Ali"/>
       </div>
 
-      <!-- PG Code — existing customers -->
       <div class="field" id="topupPgField">
         <label>PG Code</label>
         <input type="text" id="topupPg" placeholder="Contoh: PG123456"/>
       </div>
 
-      <!-- IC/Passport — new customers -->
       <div class="field" id="topupIcField" style="display:none;">
-        <label>No. IC / Passport</label>
+        <label>No. IC / Pasport</label>
         <input type="text" id="topupIc" placeholder="Contoh: 01234567"/>
-      </div>
-
-      <div class="field">
-        <label>Jumlah Top Up (RM)</label>
-        <input type="number" id="topupAmount" placeholder="Contoh: 300" min="1" step="1"/>
       </div>
 
       <!-- Save details toggle — existing customers only -->
@@ -2723,12 +2759,12 @@ function floor2(num){
         <div style="font-size:20px;flex-shrink:0;">⚠️</div>
         <div style="font-size:12px;color:var(--muted);line-height:1.7;">
           <b style="color:var(--gold-dim);display:block;margin-bottom:4px;">Perhatian</b>
-          WASA hanya menerima pembayaran melalui <b style="color:var(--text);">bank BIBD</b> sahaja. Sebagai alternatif, anda juga boleh menggunakan <b style="color:var(--text);">CDM</b>.
+          WASA hanya menerima remittance melalui <b style="color:var(--text);">bank BIBD</b> sahaja. Sebagai alternatif, anda juga boleh menggunakan <b style="color:var(--text);">CDM</b>.
         </div>
       </div>
 
       <div class="topup-disclaimer">
-        Mesej akan dihantar ke WASA untuk diproses. Jumlah BND akan dikira oleh WASA dan dimaklumkan kepada anda.
+        Anggaran RM daripada BND adalah panduan sahaja. WASA akan mengira dan mengesahkan jumlah BND yang perlu dihantar berdasarkan kadar semasa.
       </div>
     </div>
   </div>
