@@ -2344,10 +2344,21 @@ function floor2(num){
     preview.style.display = rm > 0 ? 'block' : 'none';
   }
 
+  function calcTopupEstimate() {
+    const rm = Math.floor(parseFloat(document.getElementById('topupRmInput').value));
+    const box = document.getElementById('topupEstimate');
+    if (!rm || rm <= 0) { box.style.display = 'none'; return; }
+    document.getElementById('topupEstBnd').textContent = 'BND ' + fmtBND(toBND(rm)).replace('$ ', '$');
+    const price = PG_DATA.pricePerGram && PG_DATA.pricePerGram.sell;
+    document.getElementById('topupEstGram').textContent = price > 0
+      ? (Math.floor(rm / price * 100) / 100).toFixed(2) + ' gram' : '—';
+    box.style.display = 'block';
+  }
+
   function useEstimatedRM() {
     const bnd = parseFloat(document.getElementById('topupBndInput').value);
     const rm = (bnd - CONFIG.remitCharge) * CONFIG.remitRate;
-    if (rm > 0) document.getElementById('topupRmInput').value = Math.floor(rm);
+    if (rm > 0) { document.getElementById('topupRmInput').value = Math.floor(rm); calcTopupEstimate(); }
   }
 
   function submitTopUp() {
@@ -2695,8 +2706,20 @@ function floor2(num){
       <div class="topup-card-title">💰 Langkah 1 — Jumlah Top Up</div>
 
       <div class="field">
-        <label>Berapa RM yang anda ingin top up?</label>
-        <input type="number" id="topupRmInput" placeholder="Contoh: 300" min="1" step="1"/>
+        <label>Berapa <b>RM</b> yang anda ingin top up?</label>
+        <input type="number" id="topupRmInput" placeholder="Contoh: 300" min="1" step="1" oninput="calcTopupEstimate()"/>
+      </div>
+
+      <div id="topupEstimate" style="display:none;background:var(--card-deep);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin:-4px 0 20px;">
+        <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;"><span style="background:var(--gold);color:#111;font-weight:700;padding:3px 9px;border-radius:6px;">Anggaran</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;">
+          <span style="font-size:13px;color:var(--muted);">BND perlu transfer</span>
+          <span style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--gold-light);" id="topupEstBnd">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--border);">
+          <span style="font-size:13px;color:var(--muted);">Emas yang anda dapat</span>
+          <span style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--gold-light);" id="topupEstGram">—</span>
+        </div>
       </div>
 
       <div style="background:var(--card-deep);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:24px;">
@@ -2749,12 +2772,12 @@ function floor2(num){
         <div style="font-size:20px;flex-shrink:0;">⚠️</div>
         <div style="font-size:12px;color:var(--muted);line-height:1.7;">
           <b style="color:var(--gold-dim);display:block;margin-bottom:4px;">Perhatian</b>
-          WASA hanya menerima pembayaran melalui <b style="color:var(--text);">bank BIBD</b> sahaja. Sebagai alternatif, anda juga boleh menggunakan <b style="color:var(--text);">CDM</b>.
+          WASA hanya menerima remittance melalui <b style="color:var(--text);">bank BIBD</b> sahaja. Sebagai alternatif, anda juga boleh menggunakan <b style="color:var(--text);">CDM</b>.
         </div>
       </div>
 
       <div class="topup-disclaimer">
-        Anggaran RM daripada BND adalah panduan sahaja. WASA akan mengira dan mengesahkan jumlah BND yang perlu dihantar berdasarkan kadar semasa.
+        Anggaran BND dan gram emas adalah panduan sahaja. WASA akan mengira dan mengesahkan jumlah BND yang perlu dihantar berdasarkan kadar semasa.
       </div>
     </div>
   </div>
