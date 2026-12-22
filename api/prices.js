@@ -2,20 +2,31 @@ export default async function handler(req, res) {
   try {
     const url = "https://publicgold.com.my/index.php?Itemid=53&id=1534&option=com_content&task=view";
 
-    const response = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml",
-        "Accept-Language": "en-US,en;q=0.9"
-      },
-      signal: AbortSignal.timeout(9000)
-    });
-
-    if (!response.ok) {
-      throw new Error(`Public Gold request failed: ${response.status}`);
+    // Public Gold may block some datacenter IPs (403). Try direct first, then fall back to relay services.
+    const browserHeaders = {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+      "Accept": "text/html,application/xhtml+xml",
+      "Accept-Language": "en-US,en;q=0.9"
+    };
+    const attempts = [
+      { name: "direct", url, headers: browserHeaders },
+      { name: "allorigins", url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(url) },
+      { name: "corsproxy", url: "https://corsproxy.io/?url=" + encodeURIComponent(url) },
+      { name: "jina", url: "https://r.jina.ai/" + url, headers: { "X-Return-Format": "html" } }
+    ];
+    let response = null, html = "", via = "", failures = [];
+    for (const a of attempts) {
+      try {
+        const r = await fetch(a.url, { headers: a.headers || {}, signal: AbortSignal.timeout(7000) });
+        if (!r.ok) { failures.push(a.name + ":" + r.status); continue; }
+        const body = await r.text();
+        if (!/GOLD ACCUMULATION|Last\s*Update/i.test(body)) { failures.push(a.name + ":unexpected-content"); continue; }
+        response = r; html = body; via = a.name; break;
+      } catch (e) { failures.push(a.name + ":" + e.message); }
     }
-
-    const html = await response.text();
+    if (!response) {
+      throw new Error("Public Gold request failed (" + failures.join(", ") + ")");
+    }
 
     const text = html
       .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -116,7 +127,7 @@ export default async function handler(req, res) {
       const around = (re) => { const i = text.search(re); return i < 0 ? null : text.slice(Math.max(0, i - 80), i + 400); };
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({
-        status: response.status,
+        via, failures, status: response.status,
         length: html.length,
         parsed: { liveTimestamp, gapDate, gapPrice, rm100Gram, bars: bars.length, dinars: dinars.length },
         near_gap: around(/GOLD ACCUMULATION/i),
@@ -137,6 +148,7 @@ export default async function handler(req, res) {
 
     res.status(200).json({
       source: "publicgold.com.my",
+      via,
       liveTimestamp,
       gapDate,
       gap: {
