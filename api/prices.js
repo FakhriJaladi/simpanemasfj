@@ -4,8 +4,11 @@ export default async function handler(req, res) {
 
     const response = await fetch(url, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-      }
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "en-US,en;q=0.9"
+      },
+      signal: AbortSignal.timeout(9000)
     });
 
     if (!response.ok) {
@@ -41,20 +44,20 @@ export default async function handler(req, res) {
     };
 
     function parsePgTimestamp(ts) {
-      const m = String(ts).match(/^(\d{1,2})-([A-Za-z]+)-(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})$/);
+      const m = String(ts).match(/^(\d{1,2})-([A-Za-z]+)-(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
       if (!m) return null;
       const day = Number(m[1]);
       const month = monthMap[m[2].toLowerCase()];
       const year = Number(m[3]);
       const hour = Number(m[4]);
       const minute = Number(m[5]);
-      const second = Number(m[6]);
+      const second = Number(m[6] || 0);
       if (month === undefined) return null;
       return new Date(year, month, day, hour, minute, second);
     }
 
     const liveTimestampMatches = [
-      ...text.matchAll(/Last Update\s+([0-9]{1,2}-[A-Za-z]+-[0-9]{4}\s+[0-9:]{8})/gi)
+      ...text.matchAll(/Last\s*Update(?:d)?\s*:?\s*([0-9]{1,2}-[A-Za-z]+-[0-9]{4}\s+[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?)/gi)
     ].map(m => m[1].trim());
 
     let liveTimestamp = null;
@@ -68,8 +71,8 @@ export default async function handler(req, res) {
     }
 
     // GAP: take latest visible match from whole page
-    const rm100Matches = [...text.matchAll(/RM\s*100\s*=\s*([0-9.]+)\s*gram/gi)];
-    const gapPriceMatches = [...text.matchAll(/RM\s*([0-9,]{3,})\s*=\s*1\.0000\s*gram/gi)];
+    const rm100Matches = [...text.matchAll(/RM\s*100(?:\.0+)?\s*=\s*([0-9.]+)\s*gram/gi)];
+    const gapPriceMatches = [...text.matchAll(/RM\s*([0-9,]{3,}(?:\.[0-9]+)?)\s*=\s*1(?:\.0+)?\s*gram/gi)];
     const gapDateMatches = [...text.matchAll(/GOLD ACCUMULATION PROGRAM\s*\(24K\)[\s\S]*?\(Last updated\s+([0-9]{1,2}-[A-Za-z]+-[0-9]{4})\)/gi)];
 
     const rm100Gram = rm100Matches.length ? Number(rm100Matches[rm100Matches.length - 1][1]) : null;
@@ -77,7 +80,7 @@ export default async function handler(req, res) {
     const gapDate = gapDateMatches.length ? gapDateMatches[gapDateMatches.length - 1][1].trim() : null;
 
     // GOLD BAR section only
-    const goldBarSectionMatch = text.match(/GOLD BAR\s*\(24K\)([\s\S]*?)GOLD WAFER\s*-\s*DINAR\s*\(24k\)/i);
+    const goldBarSectionMatch = text.match(/GOLD\s*BAR\s*\(24K\)([\s\S]*?)(?:GOLD\s*WAFER|DINAR\s*\(24k\))/i);
     const goldBarSection = goldBarSectionMatch ? goldBarSectionMatch[1] : "";
 
     const barPattern = /(5|10|20|50|100|250|1000)\s*gram\s*([0-9,]{3,10})\s*([0-9,]{3,10})/gi;
@@ -92,7 +95,7 @@ export default async function handler(req, res) {
     const bars = Array.from(barMap.values());
 
     // DINAR section only
-    const dinarSectionMatch = text.match(/GOLD WAFER\s*-\s*DINAR\s*\(24k\)([\s\S]*?)(PG Jewel|Silver 999|Silver Bar|$)/i);
+    const dinarSectionMatch = text.match(/(?:GOLD\s*WAFER\s*-?\s*)?DINAR\s*\(24k\)([\s\S]*?)(PG Jewel|Silver 999|Silver Bar|$)/i);
     const dinarSection = dinarSectionMatch ? dinarSectionMatch[1] : "";
 
     const dinarPattern = /(1|5|10)\s*Dinar\s*([0-9,]{3,10})\s*([0-9,]{3,10})/gi;
@@ -107,6 +110,29 @@ export default async function handler(req, res) {
     const dinars = Array.from(dinarMap.values());
 
     res.setHeader("Content-Type", "application/json");
+
+    // Debug mode: open /api/prices?debug=1 to see what the page looks like to the server
+    if (req.query && req.query.debug) {
+      const around = (re) => { const i = text.search(re); return i < 0 ? null : text.slice(Math.max(0, i - 80), i + 400); };
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).json({
+        status: response.status,
+        length: html.length,
+        parsed: { liveTimestamp, gapDate, gapPrice, rm100Gram, bars: bars.length, dinars: dinars.length },
+        near_gap: around(/GOLD ACCUMULATION/i),
+        near_last_update: around(/Last\s*Update/i),
+        near_bar: around(/GOLD\s*BAR/i),
+        near_dinar: around(/DINAR/i),
+        head: text.slice(0, 600)
+      });
+    }
+
+    // If the key GAP price could not be read, say so honestly instead of returning empty data
+    if (!gapPrice || gapPrice < 100) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(502).json({ error: "Could not read GAP price from Public Gold page", liveTimestamp, bars: bars.length, dinars: dinars.length });
+    }
+
     res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=120");
 
     res.status(200).json({
